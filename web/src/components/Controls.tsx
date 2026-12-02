@@ -1,6 +1,5 @@
 import {
   HeartIcon,
-  MusicNotesIcon,
   PauseIcon,
   PlayIcon,
   RepeatIcon,
@@ -11,12 +10,10 @@ import {
   SpeakerHighIcon,
   SpeakerLowIcon,
   SpeakerXIcon,
-  VideoCameraIcon,
 } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useT } from "../i18n";
-import { capabilities } from "../lib/api";
 import { cn, formatTime } from "../lib/format";
 import type { Track } from "../lib/types";
 import { usePlayer } from "../player/player";
@@ -160,52 +157,3 @@ export function FavoriteButton({ track, size = "md" }: { track: Track | null; si
 }
 
 /** Audio / Video segmented switch. For songs, Video plays the song's music video when YouTube has one. */
-export function ModeSwitch({ className }: { className?: string }) {
-  const t = useT();
-  const preferVideo = usePlayer((s) => s.preferVideo);
-  const setPreferVideo = usePlayer((s) => s.setPreferVideo);
-  const quality = usePlayer((s) => s.quality);
-  const setQuality = usePlayer((s) => s.setQuality);
-  const showingVideo = usePlayer((s) => s.mediaKind === "video");
-  // The Android app plays audio only for now.
-  if (!capabilities.video) return null;
-
-  const seg = (on: boolean) =>
-    cn(
-      "flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors duration-200",
-      on ? "bg-surface-4 text-fg shadow-[inset_0_1px_0_var(--highlight)]" : "text-fg-2 hover:text-fg",
-    );
-
-  return (
-    <div className={cn("flex items-center gap-2", className)}>
-      <div role="radiogroup" aria-label={t.player.mode} className="flex rounded-full bg-surface-1 p-1 ring-1 ring-line">
-        <button type="button" role="radio" aria-checked={!preferVideo} className={seg(!preferVideo)} onClick={() => setPreferVideo(false)}>
-          <MusicNotesIcon size={15} /> {t.player.audio}
-        </button>
-        <button
-          type="button"
-          role="radio"
-          aria-checked={preferVideo}
-          className={seg(preferVideo)}
-          onClick={() => setPreferVideo(true)}
-          title={t.player.watchClip}
-        >
-          <VideoCameraIcon size={15} /> {t.player.video}
-        </button>
-      </div>
-      {showingVideo && (
-        <button
-          type="button"
-          onClick={() => setQuality(quality === "sd" ? "hd" : "sd")}
-          title={quality === "sd" ? t.player.toHd : t.player.toSd}
-          className={cn(
-            "h-9 rounded-full px-3 font-mono text-[12px] font-semibold ring-1 transition-colors",
-            quality === "hd" ? "bg-accent-soft text-accent-text ring-accent/40" : "text-fg-2 ring-line hover:text-fg",
-          )}
-        >
-          {quality === "hd" ? "HD" : "SD"}
-        </button>
-      )}
-    </div>
-  );
-}

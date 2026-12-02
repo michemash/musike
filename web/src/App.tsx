@@ -10,17 +10,14 @@ import { desktop } from "./lib/desktop";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { Toasts } from "./components/Toasts";
 import { TrackMenu } from "./components/TrackMenu";
-import { FloatingVideo, Theater } from "./components/Video";
+import { SourcePanel } from "./components/SourcePanel";
 import { MD, useMediaQuery } from "./hooks/useMediaQuery";
 import { useShortcuts } from "./hooks/useShortcuts";
-import { getT } from "./i18n";
-import { capabilities } from "./lib/api";
 import { cn } from "./lib/format";
 import { legacyRedirect, NOW_PLAYING_HASH, paths } from "./lib/routes";
 import { usePlayer } from "./player/player";
 import { useLibrary } from "./stores/library";
-import { openSettings, useSystem } from "./stores/system";
-import { toast, useUi } from "./stores/ui";
+import { useUi } from "./stores/ui";
 import Album from "./views/Album";
 import Artist from "./views/Artist";
 import BatchSearch from "./views/BatchSearch";
@@ -41,7 +38,6 @@ export default function App() {
   const panelOpen = useUi((s) => s.panelOpen);
   const hasTrack = usePlayer((s) => s.queue.length > 0);
   const loadLibrary = useLibrary((s) => s.load);
-  const loadSystem = useSystem((s) => s.load);
   const main = useRef<HTMLElement>(null);
 
   useShortcuts();
@@ -49,32 +45,6 @@ export default function App() {
   useEffect(() => {
     void loadLibrary();
   }, [loadLibrary]);
-
-  // Check yt-dlp shortly after start and say so once if something needs doing (not on Android: no yt-dlp there).
-  useEffect(() => {
-    if (!capabilities.engineSettings) return;
-    const t = setTimeout(async () => {
-      await loadSystem();
-      const info = useSystem.getState().info;
-      if (!info) return;
-      const t = getT();
-      if (!info.ytdlp.path) {
-        toast(t.toasts.ytdlpMissing, "error", { label: t.common.install, run: openSettings });
-        return;
-      }
-      const latest = info.ytdlp.latest[info.ytdlp.channel];
-      if (info.ytdlp.updateAvailable && latest) {
-        try {
-          if (sessionStorage.getItem("musike:update-notice") === latest) return;
-          sessionStorage.setItem("musike:update-notice", latest);
-        } catch {
-          /* private mode */
-        }
-        toast(t.toasts.ytdlpUpdate(latest), "info", { label: t.common.update, run: openSettings });
-      }
-    }, 1500);
-    return () => clearTimeout(t);
-  }, [loadSystem]);
 
   // Where each history entry was scrolled to, so Back returns to the same spot (say, deep in a genre's artists).
   const scrollMemo = useRef(new Map<string, number>());
@@ -108,7 +78,7 @@ export default function App() {
   return (
     <div className={cn("grain flex h-dvh flex-col bg-bg md:gap-2 md:p-2", desktop && "md:pt-0")}>
       {desktop && <TitleBar />}
-      <div className="flex min-h-0 flex-1 md:gap-2">
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row md:gap-2">
         <Rail />
         <main
           ref={main}
@@ -137,6 +107,7 @@ export default function App() {
           )}
         </main>
         {panelOpen && hasTrack && <SidePanel />}
+        <SourcePanel />
       </div>
 
       {isMd ? (
@@ -150,8 +121,6 @@ export default function App() {
 
       <PanelDrawer />
       <NowPlayingSheet open={sheetOpen} onClose={closeSheet} />
-      <FloatingVideo />
-      <Theater />
       <TrackMenu />
       <AddToPlaylistDialog />
       <ShortcutsDialog />

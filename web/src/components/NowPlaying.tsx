@@ -1,9 +1,7 @@
 import {
   CaretDownIcon,
-  MagnifyingGlassIcon,
   QueueIcon,
   RadioIcon,
-  VideoCameraSlashIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import { AnimatePresence, motion, useDragControls, useReducedMotion } from "motion/react";
@@ -15,33 +13,14 @@ import type { Track } from "../lib/types";
 import { selectCurrent, usePlayer, useStatusText } from "../player/player";
 import { useUi, type PanelTab } from "../stores/ui";
 import { Artwork } from "./Artwork";
-import { FavoriteButton, ModeSwitch, Scrubber, Transport } from "./Controls";
+import { FavoriteButton, Scrubber, Transport } from "./Controls";
 import { IconButton } from "./IconButton";
 import { QueueList } from "./Queue";
-import { SLOT, VideoSlot } from "./Video";
+const SLOT = { sheet: 30, panel: 20 };
 
 /** Artwork or the live video, with a soft ambient glow from the cover behind it. */
-function Stage({ track, slot, className }: { track: Track; slot: number; className?: string }) {
+function Stage({ track, className }: { track: Track; slot: number; className?: string }) {
   const t = useT();
-  const showsVideo = usePlayer((s) => s.mediaKind === "video");
-  const aspect = usePlayer((s) => s.videoAspect);
-  // In Video mode on a song: say we're looking for its clip, or that it has none.
-  const note = usePlayer((s) =>
-    s.preferVideo ? (s.videoNote ?? (s.statusText === "findingClip" ? s.statusText : null)) : null,
-  );
-  if (showsVideo) {
-    const portrait = aspect < 1;
-    return (
-      <div className="flex justify-center">
-        <VideoSlot
-          priority={slot}
-          expandable
-          className={cn("rounded-[16px]", portrait ? "h-[min(52dvh,560px)]" : "w-full")}
-          style={{ aspectRatio: Math.min(16 / 9, Math.max(9 / 16, aspect)) }}
-        />
-      </div>
-    );
-  }
   return (
     <div className={cn("relative mx-auto aspect-square w-full", className)}>
       <img
@@ -57,16 +36,6 @@ function Stage({ track, slot, className }: { track: Track; slot: number; classNa
         iconSize={48}
         className="relative size-full rounded-[18px] shadow-[0_24px_60px_rgb(0_0_0/0.45)]"
       />
-      {note && (
-        <span className="absolute inset-x-3 bottom-3 flex items-center justify-center gap-2 rounded-full bg-black/65 px-3 py-2 text-center text-[13px] font-medium text-white backdrop-blur-md">
-          {note === "findingClip" ? (
-            <MagnifyingGlassIcon size={16} className="shrink-0" />
-          ) : (
-            <VideoCameraSlashIcon size={16} className="shrink-0" />
-          )}{" "}
-          {note === "findingClip" ? t.player.status.findingClip : t.player.noClip}
-        </span>
-      )}
     </div>
   );
 }
@@ -103,7 +72,6 @@ function PanelBody({ tab, slot }: { tab: PanelTab; slot: number }) {
     <div className="flex flex-col gap-5 px-1 pb-4">
       <Stage track={track} slot={slot} />
       <TrackHeading track={track} />
-      <ModeSwitch />
       <button
         type="button"
         onClick={() => void startRadio(track)}
@@ -293,7 +261,6 @@ export function NowPlayingSheet({ open, onClose }: { open: boolean; onClose: () 
                   <TrackHeading track={track} large />
                   <Scrubber touch />
                   <Transport big />
-                  <ModeSwitch className="justify-center" />
                 </div>
               </div>
             )}
