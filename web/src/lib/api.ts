@@ -1,3 +1,4 @@
+import { withBrowserLibrary } from "./browserLibrary";
 import { getLang, getT } from "../i18n";
 import {
   ApiError,
@@ -35,7 +36,7 @@ async function request<T>(path: string, init?: RequestInit & { json?: unknown })
   return body as T;
 }
 
-export const api: MusikeApi = {
+const httpApi: MusikeApi = {
   search: (q: string, type: "song" | "video", signal?: AbortSignal) =>
     request<{ tracks: Track[] }>(`/api/search?q=${encodeURIComponent(q)}&type=${type}`, { signal }).then((r) => r.tracks),
   suggest: (q: string, signal?: AbortSignal) =>
@@ -81,6 +82,8 @@ export const api: MusikeApi = {
   updateYtdlp: (channel: Channel) => request<SystemJob>("/api/system/ytdlp", { method: "POST", json: { channel } }),
 };
 
+export const api = import.meta.env.MODE === "hosted" ? withBrowserLibrary(httpApi) : httpApi;
+
 /** What a media element plays for a track: here, the server's stream proxy. The Android backend resolves it on the phone. */
 export const streamSource = (id: string, kind: "audio" | "video", quality: "sd" | "hd"): string | Promise<string> =>
   kind === "audio" ? `/api/stream/${id}/audio` : `/api/stream/${id}/video?q=${quality}`;
@@ -99,7 +102,7 @@ export async function saveFile(name: string, text: string) {
 export const systemMedia: SystemMedia | null = null;
 
 /** What this build can do. The Android build has no video yet, no yt-dlp to manage, and retries expired streams. */
-export const capabilities = { video: true, engineSettings: true, retryOnError: false };
+export const capabilities = { video: true, engineSettings: import.meta.env.MODE !== "hosted", retryOnError: false };
 
 /** Media elements hide the HTTP error body; fetch it to show the real reason. */
 export async function explainStreamError(url: string): Promise<{ message: string; code?: ErrorCode }> {
